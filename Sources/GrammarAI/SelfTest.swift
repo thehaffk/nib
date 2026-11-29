@@ -255,6 +255,14 @@ enum UIRender {
                 RewriteStylesEditor(settings: Settings.shared)
             } }.formStyle(.grouped).frame(width: 480, height: 200))),
             ("chip-dark", AnyView(ChipView {})),
+            ("settings-marks-light", AnyView(Form { Section("Appearance") {
+                Picker("Mark style", selection: .constant("box")) { Text("Highlight box").tag("box"); Text("Wavy underline").tag("wavy"); Text("Straight underline").tag("straight") }
+                MarkPreview(style: "box").frame(width: 440, height: 34)
+            } }.formStyle(.grouped).frame(width: 500).fixedSize(horizontal: false, vertical: true))),
+            ("settings-marks-dark", AnyView(Form { Section("Appearance") {
+                Picker("Mark style", selection: .constant("box")) { Text("Highlight box").tag("box"); Text("Wavy underline").tag("wavy"); Text("Straight underline").tag("straight") }
+                MarkPreview(style: "box").frame(width: 440, height: 34)
+            } }.formStyle(.grouped).frame(width: 500).fixedSize(horizontal: false, vertical: true))),
             ("settings-usage-light", AnyView(Form { UsageSection(usage: UIRender.sampleUsage()) }.formStyle(.grouped).frame(width: 480).fixedSize(horizontal: false, vertical: true))),
             ("settings-usage-dark", AnyView(Form { UsageSection(usage: UIRender.sampleUsage()) }.formStyle(.grouped).frame(width: 480).fixedSize(horizontal: false, vertical: true))),
             ("family-dark", AnyView(UIRender.family())),
@@ -449,5 +457,89 @@ enum MarkerSelfTest {
             exit(0)
         }
         app.run()
+    }
+}
+
+/// `Nib --render-marks DIR`: live-check marks over real laid-out text (English, Chinese, Korean, a wrapped span),
+/// in each mark style, light and dark, at 11/13/20 pt. Synthetic text only.
+enum MarkRender {
+    static let samples: [(String, String, [(String, String)], CGFloat)] = [
+        ("en", "i has went to the store yesterday and buyed three apple, the buton is red.",
+         [("has went", "grammar"), ("buyed", "grammar"), ("buton", "spelling"), ("is red", "wording")], 460),
+        ("zh", "我昨天去超市买了三个书，他跑的很快，我们明天在讨论吧。", [("个", "grammar"), ("的", "grammar"), ("在", "spelling")], 460),
+        ("ko", "저는 한국어를 공부할수 있어요. 어떻해 해야 할지 모르겠어요. 저는 사과을 좋아해요.",
+         [("공부할수", "grammar"), ("어떻해", "spelling"), ("사과을", "grammar")], 460),
+        ("wrapped", "Our team reviewed every report from the spring audit, and they has always checked each figure twice, even when the deadline is tight.",
+         [("they has always checked each figure", "grammar"), ("deadline", "spelling")], 250),
+    ]
+
+    static func run(dir: String) {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        DispatchQueue.main.async {
+            for style in ["box", "wavy", "straight"] {
+                for (lang, text, marks, width) in samples {
+                    for size: CGFloat in [11, 13, 20] {
+                        for dark in [false, true] {
+                            // The other styles: one size, light and dark, to compare.
+                            if style != "box" && size != 13 { continue }
+                            render(text, marks, width: width * size / 13, size: size, style: style, dark: dark,
+                                   to: "\(dir)/mark-\(style)-\(lang)-\(Int(size))-\(dark ? "dark" : "light").png")
+                        }
+                    }
+                }
+            }
+            exit(0)
+        }
+        app.run()
+    }
+
+    static func render(_ text: String, _ marks: [(String, String)], width: CGFloat, size: CGFloat, style: String, dark: Bool, to path: String) {
+        let font = NSFont.systemFont(ofSize: size)
+        let storage = NSTextStorage(string: text, attributes: [.font: font, .foregroundColor: NSColor.textColor])
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: NSSize(width: width, height: 10_000))
+        container.lineFragmentPadding = 0
+        layout.addTextContainer(container)
+        storage.addLayoutManager(layout)
+        layout.ensureLayout(for: container)
+        let used = layout.usedRect(for: container)
+        let pad: CGFloat = 12
+        let frame = NSRect(x: 0, y: 0, width: width + 2 * pad, height: ceil(used.height) + 2 * pad)
+        let root = NSView(frame: frame)
+        root.wantsLayer = true
+        root.layer?.backgroundColor = (dark ? NSColor(white: 0.12, alpha: 1) : NSColor.white).cgColor
+        let tv = NSTextView(frame: NSRect(x: pad, y: pad, width: width, height: ceil(used.height)))
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.textContainerInset = .zero
+        tv.drawsBackground = false
+        tv.textStorage?.setAttributedString(storage)
+        root.addSubview(tv)
+        let u = UnderlineView(frame: frame)
+        u.styleOverride = style
+        // Rects per line fragment (one box per line of a wrapped span), flipped into the overlay's coordinates.
+        var items: [UnderlineView.Item] = []
+        for (k, (span, kind)) in marks.enumerated() {
+            let r = (text as NSString).range(of: span)
+            let glyphs = layout.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+            layout.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0), in: container) { rect, _ in
+                let flipped = NSRect(x: pad + rect.minX, y: frame.height - pad - rect.maxY, width: rect.width, height: rect.height)
+                items.append(.init(rect: flipped, kind: kind, active: k == marks.count - 1 && marks.count > 2))
+            }
+        }
+        u.items = items
+        root.addSubview(u)
+        let w = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: -6000), size: frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        w.contentView = root
+        w.orderFrontRegardless()
+        root.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+        if let rep = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
+            root.cacheDisplay(in: root.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+        w.orderOut(nil)
     }
 }

@@ -90,6 +90,12 @@ struct SettingsView: View {
                         Text("\(Int(settings.popupFontSize)) pt").monospacedDigit().frame(width: 40, alignment: .trailing)
                     }
                 }
+                Picker("Mark style", selection: $settings.markStyle) {
+                    Text("Highlight box").tag("box")
+                    Text("Wavy underline").tag("wavy")
+                    Text("Straight underline").tag("straight")
+                }
+                MarkPreview(style: settings.markStyle).frame(height: 34).id(settings.markStyle)
                 AppearancePreview(settings: settings)
                 HStack {
                     Spacer()
@@ -102,7 +108,7 @@ struct SettingsView: View {
             } header: {
                 Text("Appearance")
             } footer: {
-                Text("Used by the underline popup, the suggestion panel and the “Fixed” message.")
+                Text("Mark style: how live checking marks mistakes in your text (red spelling, orange grammar, grey wording). Font and size: the popup, the suggestion panel and the “Fixed” message.")
                     .font(.caption).foregroundColor(.secondary)
             }
 
@@ -300,6 +306,34 @@ struct SettingsView: View {
 }
 
 /// Both popups, redrawn as the font and size change.
+/// A sample sentence with marks in the chosen style (the same drawing as the real overlay).
+struct MarkPreview: NSViewRepresentable {
+    let style: String
+    func makeNSView(context: Context) -> NSView {
+        let text = "i has went to the store and buyed three apple, the buton is red."
+        let font = NSFont.systemFont(ofSize: 13)
+        let field = NSTextField(labelWithString: text)
+        field.font = font
+        field.sizeToFit()
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: field.frame.width + 16, height: 30))
+        field.frame.origin = NSPoint(x: 8, y: 7)
+        root.addSubview(field)
+        let u = UnderlineView(frame: root.bounds)
+        u.styleOverride = style
+        func rect(_ s: String) -> NSRect {
+            let ns = text as NSString, r = ns.range(of: s)
+            let x = (ns.substring(to: r.location) as NSString).size(withAttributes: [.font: font]).width
+            let w = (s as NSString).size(withAttributes: [.font: font]).width
+            return NSRect(x: 8 + x + 2, y: 7, width: w, height: 16)
+        }
+        u.items = [.init(rect: rect("has went"), kind: "grammar"), .init(rect: rect("buyed"), kind: "grammar"),
+                   .init(rect: rect("buton"), kind: "spelling", active: true), .init(rect: rect("is red"), kind: "wording")]
+        root.addSubview(u)
+        return root
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 struct AppearancePreview: View {
     @ObservedObject var settings: Settings
     var body: some View {

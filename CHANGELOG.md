@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0
+
+- **New look for live-check marks: a highlight box.** Mistakes are marked with a light, rounded box in the kind's colour (red spelling, orange grammar, grey wording) instead of a wavy underline, so they look clearly different from macOS's and Chrome's own spell-check lines. The text stays fully readable in light and dark mode; overlapping or touching boxes don't darken each other; a span that wraps gets one box per line; the mark whose popup is open is drawn slightly stronger. Prefer underlines? Settings → Appearance → Mark style: Highlight box (default), Wavy underline or Straight underline, with a live preview.
+- Position checks are unchanged: a mark whose position fails them isn't drawn.
+
 ## 2.2.4
 
 - **No more false "Underlines aren't available" messages.** A hint now needs evidence: you're typing into an editable field (never a button, link, list, the address bar, a search field, Finder or the desktop), its text actually changed, and the failure has lasted a few seconds (not a moment while an app rebuilds its accessibility tree, and not right after a click). It appears at most once per app, ever, as a short card ("No underlines in Chrome here — double-tap ⌥ to correct.") with **Don't show again**; after that, the menu shows "Underlines unavailable in <App> — why?". Turn hints off in Settings → Live checking.

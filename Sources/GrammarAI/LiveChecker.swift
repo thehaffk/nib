@@ -277,8 +277,9 @@ final class LiveChecker {
         unavailable[id] = nil
         if support[id] != "underlines" { support[id] = "underlines"; log("live: underlines in \(app.localizedName ?? id) (\(id))") }
         if placed != marks { marks = placed }
-        overlay.show(marks, in: visible)
         updatePopup(el)
+        // The mark whose popup is open is drawn stronger.
+        overlay.show(marks, in: visible, active: popup.isVisible ? popup.shownKey : nil)
     }
 
     // MARK: Loop guard (Nib never re-checks or reverts its own writes)
@@ -602,6 +603,7 @@ final class LiveChecker {
     }
 
     private static func popupKey(_ m: Mark) -> String { "\(m.issue.key)@\(m.range.location)" }
+    static func markKey(_ m: Mark) -> String { popupKey(m) }
 
     // MARK: Apply
 
@@ -836,18 +838,40 @@ final class LiveChecker {
 
 // MARK: - Overlay
 
+/// Draws live-check marks: a rounded highlight box (default), or a wavy / straight underline (Settings → Appearance).
 final class UnderlineView: NSView {
-    var items: [(NSRect, String)] = [] { didSet { needsDisplay = true } }
+    struct Item: Equatable { var rect: NSRect; var kind: String; var active = false }
+    var items: [Item] = [] { didSet { if items != oldValue { needsDisplay = true } } }
+    /// nil = the setting.
+    var styleOverride: String?
     override var isFlipped: Bool { false }
+
+    static func color(_ kind: String) -> NSColor {
+        kind == "spelling" ? .systemRed : kind == "grammar" ? .systemOrange : .systemGray
+    }
+
+    /// Fill and border strength. Light text backgrounds take a lighter fill; dark ones a slightly stronger one, so
+    /// the box shows without dimming the text. Pure numbers, self-tested for contrast.
+    static func alphas(dark: Bool, active: Bool) -> (fill: CGFloat, border: CGFloat) {
+        let fill: CGFloat = dark ? 0.26 : 0.16
+        return active ? (fill + 0.12, 1.0) : (fill, dark ? 0.75 : 0.65)
+    }
+
+    /// The box around a span's rect: 1.5 pt wider each side, the line's height, rounded.
+    static func boxRect(_ r: NSRect) -> NSRect { r.insetBy(dx: -1.5, dy: 0).integral.insetBy(dx: 0, dy: 0.5) }
+
     override func draw(_ dirtyRect: NSRect) {
-        for (r, kind) in items {
-            let color: NSColor = kind == "spelling" ? .systemRed : kind == "grammar" ? .systemOrange : .secondaryLabelColor
+        let style = styleOverride ?? Settings.shared.markStyle
+        if style == "box" { drawBoxes(); return }
+        for item in items {
+            let r = item.rect
+            let color = Self.color(item.kind).withAlphaComponent(item.active ? 1 : 0.9)
             color.setStroke()
             let path = NSBezierPath()
-            path.lineWidth = 1.5
+            path.lineWidth = item.active ? 2 : 1.5
             let y = r.minY + 1
-            if kind == "wording" {
-                path.setLineDash([2, 2], count: 2, phase: 0)
+            if style == "straight" || item.kind == "wording" {
+                if item.kind == "wording" { path.setLineDash([2, 2], count: 2, phase: 0) }
                 path.move(to: NSPoint(x: r.minX, y: y)); path.line(to: NSPoint(x: r.maxX, y: y))
             } else {
                 var x = r.minX
@@ -862,6 +886,36 @@ final class UnderlineView: NSView {
             path.stroke()
         }
     }
+
+    private func drawBoxes() {
+        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let radius: CGFloat = 3.5
+        // Fills in one transparency layer: overlapping or touching boxes never darken twice.
+        ctx.saveGState()
+        ctx.setAlpha(Self.alphas(dark: dark, active: false).fill)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        for item in items where !item.active {
+            Self.color(item.kind).setFill()
+            NSBezierPath(roundedRect: Self.boxRect(item.rect), xRadius: radius, yRadius: radius).fill()
+        }
+        ctx.endTransparencyLayer()
+        ctx.restoreGState()
+        // The mark whose popup is open: stronger, on top.
+        for item in items where item.active {
+            let a = Self.alphas(dark: dark, active: true)
+            Self.color(item.kind).withAlphaComponent(a.fill).setFill()
+            NSBezierPath(roundedRect: Self.boxRect(item.rect), xRadius: radius, yRadius: radius).fill()
+        }
+        // Thin borders.
+        for item in items {
+            let a = Self.alphas(dark: dark, active: item.active)
+            Self.color(item.kind).withAlphaComponent(a.border).setStroke()
+            let p = NSBezierPath(roundedRect: Self.boxRect(item.rect).insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
+            p.lineWidth = item.active ? 1.5 : 1
+            p.stroke()
+        }
+    }
 }
 
 final class UnderlineOverlay {
@@ -869,11 +923,14 @@ final class UnderlineOverlay {
     private var view: UnderlineView?
     private var lastFrame = NSRect.zero
 
-    func show(_ marks: [LiveChecker.Mark], in frame: NSRect) {
+    func show(_ marks: [LiveChecker.Mark], in frame: NSRect, active: String? = nil) {
         let p = panel ?? make()
         if frame != lastFrame { p.setFrame(frame, display: false); lastFrame = frame }
-        let items = marks.flatMap { m in m.rects.map { ($0.offsetBy(dx: -frame.minX, dy: -frame.minY), m.issue.kind) } }
-        if !(view!.items.elementsEqual(items) { $0.0 == $1.0 && $0.1 == $1.1 }) { view!.items = items }
+        let items = marks.flatMap { m in
+            m.rects.map { UnderlineView.Item(rect: $0.offsetBy(dx: -frame.minX, dy: -frame.minY), kind: m.issue.kind,
+                                             active: active != nil && LiveChecker.markKey(m) == active) }
+        }
+        if view!.items != items { view!.items = items }
         if !p.isVisible { p.orderFrontRegardless() }
     }
 
@@ -1056,7 +1113,8 @@ enum LivePreview {
             let w = (s as NSString).size(withAttributes: attrs).width
             return NSRect(x: 10 + x + 2, y: 12, width: w, height: 18)
         }
-        u.items = [(rect("has went"), "grammar"), (rect("buyed"), "grammar"), (rect("buton"), "spelling"), (rect("is red"), "wording")]
+        u.items = [.init(rect: rect("has went"), kind: "grammar"), .init(rect: rect("buyed"), kind: "grammar"),
+                   .init(rect: rect("buton"), kind: "spelling", active: true), .init(rect: rect("is red"), kind: "wording")]
         container.addSubview(u)
         return container
     }

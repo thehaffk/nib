@@ -832,6 +832,7 @@ enum Main {
         if args.contains("--marker-selftest") { MarkerSelfTest.run() }
         if args.contains("--live-selftest") { LiveSelfTest.run() }
         if let i = args.firstIndex(of: "--render-ui"), i + 1 < args.count { UIRender.run(dir: args[i + 1]) }
+        if let i = args.firstIndex(of: "--render-marks"), i + 1 < args.count { MarkRender.run(dir: args[i + 1]) }
         if args.contains("--ax-webtest") { AXWebTest.run(contentEditable: args.contains("--ce")) }
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -1186,6 +1187,17 @@ enum DiffSelfTest {
             print("wrapped run \(ok ? "OK" : "FAIL"): a range on line 1 sits on line 1 (y \(Int(a.minY))), one on line 2 on line 2 (y \(Int(b.minY)), x \(Int(b.minX)))")
             let single = TextMarkers.wrappedRunRect("short text" as NSString, NSRange(location: 6, length: 4), frame: CGRect(x: 0, y: 0, width: 80, height: 18))
             print("wrapped run \(single.height == 18 && single.minX > 30 ? "OK" : "FAIL"): a one-line run is unchanged")
+        }
+
+        // Mark style: readable fills, stronger for the active mark, boxes fit the line.
+        do {
+            let l = UnderlineView.alphas(dark: false, active: false), d = UnderlineView.alphas(dark: true, active: false)
+            let a = UnderlineView.alphas(dark: false, active: true)
+            print("marks \((0.15...0.2).contains(l.fill) && (0.22...0.3).contains(d.fill) ? "OK" : "FAIL"): fills keep text readable (light \(l.fill), dark \(d.fill))")
+            print("marks \(a.fill > l.fill && a.border > l.border ? "OK" : "FAIL"): the mark with the open popup is stronger")
+            let r = NSRect(x: 10, y: 10, width: 40, height: 18), b = UnderlineView.boxRect(r)
+            print("marks \(b.minX < r.minX && b.maxX > r.maxX && b.height <= r.height + 1 && b.height >= r.height - 2 ? "OK" : "FAIL"): a box pads the span sideways and fits the line height")
+            print("marks \(Settings.shared.markStyle.isEmpty == false ? "OK" : "FAIL"): a mark style is set (default: highlight box)")
         }
 
         // Overlapping issues become one suggestion.

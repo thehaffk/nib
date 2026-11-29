@@ -15,7 +15,7 @@ Nib is free and open source (MIT). There's no Nib account and no Nib server: you
 
 ## Features
 
-- **Live checking.** Wavy underlines as you type: red for spelling, orange for grammar, grey for wording. Hover over one, or put the cursor in it, for a popup with the fix and the reason. Then **Apply ⇥**, **Apply All ⇧⇥** or **Ignore esc**.
+- **Live checking.** Mistakes are marked as you type with a light highlight box (or a wavy or straight underline, your choice): red for spelling, orange for grammar, grey for wording. Hover over one, or put the cursor in it, for a popup with the fix and the reason. Then **Apply ⇥**, **Apply All ⇧⇥** or **Ignore esc**.
 - **Correct a field: ⌥⌥** (double-tap Option). Fixes the selection, or the whole field if nothing is selected. Choose to apply straight away or see the changes first. **⌃⌥Z** undoes the correction.
 - **Rewrite a selection: ⇧⇧** or the ✨ button. Rewrites in 13 editable styles (professional, concise, friendly, formal, apology, polite decline…) or your own.
 - **Pause: ⌘⌘.** While paused, nothing is read and nothing is sent.

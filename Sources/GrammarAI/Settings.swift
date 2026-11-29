@@ -88,6 +88,8 @@ final class Settings: ObservableObject {
     @Published var writingLanguages: [String] { didSet { guard persist else { return }; defaults.set(writingLanguages, forKey: "writingLanguages") } }
     /// Whether text in languages not listed in Settings → Languages is checked.
     @Published var checkOtherLanguages: Bool { didSet { guard persist else { return }; defaults.set(checkOtherLanguages, forKey: "checkOtherLanguages") } }
+    /// How live-check marks look: "box" (rounded highlight, default), "wavy" or "straight" underline.
+    @Published var markStyle: String { didSet { guard persist else { return }; defaults.set(markStyle, forKey: "markStyle") } }
     /// Show "no underlines here" hints (each app at most once, ever).
     @Published var showUnavailableHints: Bool { didSet { guard persist else { return }; defaults.set(showUnavailableHints, forKey: "showUnavailableHints") } }
     /// Apps that have already had that hint.
@@ -149,6 +151,7 @@ final class Settings: ObservableObject {
         liveChecking = defaults.object(forKey: "liveChecking") as? Bool ?? true
         privacyConsent = defaults.bool(forKey: "privacyConsent")
         showUsageInMenu = defaults.bool(forKey: "showUsageInMenu")
+        markStyle = defaults.string(forKey: "markStyle") ?? "box"
         showUnavailableHints = defaults.object(forKey: "showUnavailableHints") as? Bool ?? true
         hintedApps = defaults.stringArray(forKey: "hintedApps") ?? []
         // Default: every language (opt-out).

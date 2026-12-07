@@ -221,7 +221,7 @@ final class LiveChecker {
             m.rects = rects.filter { visible.contains(CGPoint(x: $0.midX, y: $0.midY)) }
             // Chromium/Electron: check that the character under the underline is really part of the range.
             let elKey = Int(bitPattern: UInt(CFHash(el)))
-            if web, !geometryUsed, !unverifiable.contains(elKey), let first = m.rects.first {
+            if web, !geometryUsed, TextMarkers.lastMethod != TextMarkers.exactMethod, !unverifiable.contains(elKey), let first = m.rects.first {
                 let key = "\(layout)|\(TextMarkers.version)|\(m.range.location)|\(m.range.length)"
                 let ok = verified[key] ?? {
                     let p = TextAccess.flip(first)

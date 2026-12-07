@@ -96,8 +96,8 @@ final class Settings: ObservableObject {
     @Published var hintedApps: [String] { didSet { guard persist else { return }; defaults.set(hintedApps, forKey: "hintedApps") } }
     /// Show "Today: N calls · X tokens" in the menu.
     @Published var showUsageInMenu: Bool { didSet { guard persist else { return }; defaults.set(showUsageInMenu, forKey: "showUsageInMenu") } }
-    /// Bundle ids where live checking is off.
-    @Published var liveDisabledApps: [String] { didSet { guard persist else { return }; defaults.set(liveDisabledApps, forKey: "liveDisabledApps") } }
+    /// Allow-list: live checking runs only in these bundle ids.
+    @Published var liveEnabledApps: [String] { didSet { guard persist else { return }; defaults.set(liveEnabledApps, forKey: "liveEnabledApps") } }
 
     static func defaultWritingLanguages() -> [String] { Lang.offered }
 
@@ -157,7 +157,7 @@ final class Settings: ObservableObject {
         // Default: every language (opt-out).
         writingLanguages = defaults.stringArray(forKey: "writingLanguages") ?? Settings.defaultWritingLanguages()
         checkOtherLanguages = defaults.object(forKey: "checkOtherLanguages") as? Bool ?? true
-        liveDisabledApps = defaults.stringArray(forKey: "liveDisabledApps") ?? []
+        liveEnabledApps = defaults.stringArray(forKey: "liveEnabledApps") ?? []
         if defaults.object(forKey: "hotKeyCode") != nil {
             hotKeyCode = UInt32(defaults.integer(forKey: "hotKeyCode"))
             hotKeyModifiers = UInt32(defaults.integer(forKey: "hotKeyModifiers"))

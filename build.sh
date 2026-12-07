@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 VERSION=${VERSION:-2.3.0}
 BUILD_NUMBER=${BUILD_NUMBER:-30}
 
-swift build -c release
+swift build -c release -j 2
 BIN="$(swift build -c release --show-bin-path)/GrammarAI"
 
 APP=build/Nib.app
@@ -44,10 +44,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>SUFeedURL</key><string>$FEED_URL</string>
-  <key>SUPublicEDKey</key><string>$ED_KEY</string>
-  <key>SUEnableAutomaticChecks</key><true/>
-  <key>SUScheduledCheckInterval</key><integer>86400</integer>
   <key>NSAppleEventsUsageDescription</key><string>Nib sends copy and paste keystrokes to the app you are writing in.</string>
 </dict>
 </plist>

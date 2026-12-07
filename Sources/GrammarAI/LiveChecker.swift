@@ -91,7 +91,7 @@ final class LiveChecker {
               let app, let id = app.bundleIdentifier,
               step("front app isn't Nib", allowOwnProcess || app.processIdentifier != getpid()),
               step("not a terminal", !TextAccess.blockedBundleIDs.contains(id)),
-              step("not turned off for this app", !s.liveDisabledApps.contains(id))
+              step("not turned off for this app", s.liveEnabledApps.contains(id))
         else { return (steps, nil, "off") }
         let chromium = TextAccess.chromiumBundleIDs.contains(id), electron = TextAccess.isElectron(app)
         let excluded = TextAccess.prefersClipboard(app) && !chromium && !electron

@@ -187,8 +187,11 @@ final class Usage: ObservableObject {
         func q(_ s: String) -> String { s.contains(",") || s.contains("\"") ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s }
         var out = "time,feature,provider,model,input_tokens,output_tokens,thinking_tokens,tokens_reported\n"
         for c in queue.sync(execute: { store.calls }) {
-            out += [f.string(from: c.date), c.feature.rawValue, q(c.provider), q(c.model), c.input.map(String.init) ?? "", c.output.map(String.init) ?? "",
-                    c.thinking.map(String.init) ?? "", (c.input != nil || c.output != nil) ? "yes" : "no"].joined(separator: ",") + "\n"
+            let num: (Int?) -> String = { $0.map { String($0) } ?? "" }
+            let reported: String = (c.input != nil || c.output != nil) ? "yes" : "no"
+            let row: [String] = [f.string(from: c.date), c.feature.rawValue, q(c.provider), q(c.model),
+                                 num(c.input), num(c.output), num(c.thinking), reported]
+            out += row.joined(separator: ",") + "\n"
         }
         return out
     }

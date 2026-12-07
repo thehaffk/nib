@@ -283,7 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(live)
         if s.liveChecking, let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, app.processIdentifier != getpid() {
             let name = app.localizedName ?? id
-            let off = s.liveDisabledApps.contains(id)
+            let off = !s.liveEnabledApps.contains(id)
             let per = item(off ? "    Turn On in \(name)" : "    Turn Off in \(name)", #selector(togglePerApp(_:)))
             per.representedObject = id
             menu.addItem(per)
@@ -349,7 +349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func togglePerApp(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         let s = Settings.shared
-        if let i = s.liveDisabledApps.firstIndex(of: id) { s.liveDisabledApps.remove(at: i) } else { s.liveDisabledApps.append(id) }
+        if let i = s.liveEnabledApps.firstIndex(of: id) { s.liveEnabledApps.remove(at: i) } else { s.liveEnabledApps.append(id) }
     }
 
     /// Quits and reopens Nib (a new copy, after this one has gone). Used when macOS's Accessibility list

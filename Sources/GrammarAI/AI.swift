@@ -57,7 +57,8 @@ enum Provider: String, CaseIterable, Identifiable {
         case .openai: return "OPENAI_API_KEY"
         case .deepseek: return "DEEPSEEK_API_KEY"
         case .qwen: return "DASHSCOPE_API_KEY"
-        case .vertex, .custom: return nil
+        case .custom: return "NIB_API_KEY"
+        case .vertex: return nil
         }
     }
 

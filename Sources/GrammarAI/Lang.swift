@@ -5,7 +5,7 @@ import NaturalLanguage
 /// to skip languages the user doesn't want checked (Settings → Languages).
 enum Lang {
     /// Languages offered in Settings → Languages (base codes), in display order.
-    static let offered = ["en", "zh", "ko", "ja", "de", "fr", "es", "it", "pt", "nl"]
+    static let offered = ["en", "ru", "zh", "ko", "ja", "de", "fr", "es", "it", "pt", "nl"]
 
     /// "zh-Hans" → "zh".
     static func base(_ code: String) -> String { String(code.split(separator: "-").first ?? Substring(code)) }
@@ -70,6 +70,12 @@ enum Lang {
     static let blocks: [String: String] = [
         "en": """
         English: contractions keep their apostrophe ("doesn't", never "dont"); keep the text's British or American spelling.
+        """,
+        "ru": """
+        Russian:
+        - Errors: spelling, -тся/-ться, не/ни, н/нн, agreement and case, missing or extra commas.
+        - Not errors: е for ё, a lowercase start or no final period in chat, slang, IT jargon (задеплоить, раскатить, смержить) and English words inside Russian text.
+        - Never replace a hyphen or comma with an em dash.
         """,
         "zh": """
         Chinese:

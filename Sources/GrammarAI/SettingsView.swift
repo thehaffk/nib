@@ -59,19 +59,19 @@ struct SettingsView: View {
                     .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 Text("The Writing Tools button that appears on selected text can't be turned off by another app. To hide it, open System Settings → Apple Intelligence & Siri and turn off Apple Intelligence (this removes Writing Tools everywhere).")
                     .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
-                if !settings.liveDisabledApps.isEmpty {
-                    ForEach(settings.liveDisabledApps, id: \.self) { id in
+                if !settings.liveEnabledApps.isEmpty {
+                    ForEach(settings.liveEnabledApps, id: \.self) { id in
                         HStack {
-                            Text("Off in \(appName(id))").foregroundColor(.secondary)
+                            Text("On in \(appName(id))").foregroundColor(.secondary)
                             Spacer()
-                            Button("Turn On") { settings.liveDisabledApps.removeAll { $0 == id } }.controlSize(.small)
+                            Button("Turn Off") { settings.liveEnabledApps.removeAll { $0 == id } }.controlSize(.small)
                         }
                     }
                 }
             } header: {
                 Text("Live checking")
             } footer: {
-                Text("Hover over an underline, or put the cursor in it, to see the fix. Works in apps that report text positions (TextEdit, Notes, Mail, Messages, Safari…). To turn it off for one app, use the menu bar icon while that app is in front.")
+                Text("Hover over an underline, or put the cursor in it, to see the fix. Works in apps that report text positions (TextEdit, Notes, Mail, Messages, Safari…). Only the apps listed here are checked. To turn it on or off for an app, use the menu bar icon while that app is in front.")
                     .font(.caption).foregroundColor(.secondary)
             }
 

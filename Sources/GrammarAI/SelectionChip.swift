@@ -39,7 +39,7 @@ final class SelectionChip {
         guard !Surfaces.shared.modalUpChecked else { hide(); range = nil; _ = Surfaces.shared.gate.chipAllowed(selection: nil, at: Date()); return }
         guard s.showRewriteChip, !s.isPaused, AXIsProcessTrusted(), s.apiKey != nil, !RewriteController.shared.isVisible,
               let app = NSWorkspace.shared.frontmostApplication, app.processIdentifier != getpid(),
-              let id = app.bundleIdentifier, !TextAccess.blockedBundleIDs.contains(id), !s.liveDisabledApps.contains(id),
+              let id = app.bundleIdentifier, !TextAccess.blockedBundleIDs.contains(id), s.liveEnabledApps.contains(id),
               !TextAccess.copyLineBundleIDs.contains(id) else { hide(); range = nil; return }
         let axApp = AXUIElementCreateApplication(app.processIdentifier)
         // Same field-finding as live checking (rich editors in Chromium/Electron apps included).

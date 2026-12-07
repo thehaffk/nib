@@ -26,7 +26,7 @@ enum Diagnostics {
             + "treated as Electron for underlines: \(TextAccess.isElectron(app))")
         add("  chromium: \(TextAccess.chromiumBundleIDs.contains(id)), "
             + "copy/paste route for ⌥⌥: \(TextAccess.prefersClipboard(app)), code editor (excluded): \(TextAccess.copyLineBundleIDs.contains(id)), "
-            + "terminal (blocked): \(TextAccess.blockedBundleIDs.contains(id)), turned off for this app: \(s.liveDisabledApps.contains(id))")
+            + "terminal (blocked): \(TextAccess.blockedBundleIDs.contains(id)), turned off for this app: \(!s.liveEnabledApps.contains(id))")
         let axApp = AXUIElementCreateApplication(app.processIdentifier)
         if TextAccess.isCodeEditor(app) {
             let info = Monaco.fileInfo(app, axApp), verdict = Monaco.proseVerdict(info.name, onDisk: info.onDisk)
@@ -161,7 +161,7 @@ enum Diagnostics {
         if !AXIsProcessTrusted() { return "skipped: accessibility not allowed for this process" }
         if s.apiKey == nil { return "skipped: no API key" }
         if TextAccess.blockedBundleIDs.contains(id) { return "skipped: terminal" }
-        if s.liveDisabledApps.contains(id) { return "skipped: turned off for this app" }
+        if !s.liveEnabledApps.contains(id) { return "skipped: turned off for this app" }
         if TextAccess.prefersClipboard(app) && !TextAccess.chromiumBundleIDs.contains(id) && !TextAccess.isElectron(app) {
             return "skipped: app excluded from underlines (code editor / Firefox)"
         }

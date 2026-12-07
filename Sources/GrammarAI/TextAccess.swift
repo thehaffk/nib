@@ -57,7 +57,7 @@ enum TextAccess {
     /// Apps where select-all + paste could do harm (a paste can run a shell command).
     static let blockedBundleIDs: Set<String> = [
         "com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty",
-        "net.kovidgoyal.kitty", "io.alacritty", "org.alacritty", "com.github.wez.wezterm", "co.zeit.hyper",
+        "net.kovidgoyal.kitty", "com.cmuxterm.app", "com.termius-dmg.mac", "io.alacritty", "org.alacritty", "com.github.wez.wezterm", "co.zeit.hyper",
     ]
     /// Browsers whose AX writes are unreliable: go straight to copy/paste.
     static let clipboardBundleIDs: Set<String> = [

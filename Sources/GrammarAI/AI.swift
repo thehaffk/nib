@@ -505,7 +505,10 @@ enum AI {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
         let data: Data, resp: URLResponse
-        do { (data, resp) = try await URLSession.shared.data(for: req) }
+        // A fresh session never remembers Alt-Svc, so it stays on TCP: Global Secure Access doesn't tunnel HTTP/3.
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        do { (data, resp) = try await session.data(for: req) }
         catch { throw AIError.network(error.localizedDescription) }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]

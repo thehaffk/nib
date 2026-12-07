@@ -181,6 +181,7 @@ enum TextMarkers {
     /// Screen rect (AX coordinates: top-left origin) of `range`, or nil. Tries, in order: the range's own rect;
     /// joined single-character rects at its start and end; and finding the x positions by hit-testing the line.
     static func bounds(_ el: AXUIElement, _ range: NSRange, fieldFrame: CGRect?) -> CGRect? {
+        if let r = exactRunBounds(el, range) { lastMethod = exactMethod; return r }
         guard range.length > 0, NSMaxRange(range) <= maxWalk, supported(el),
               verify(el, upTo: max(1, min(NSMaxRange(range), 64))) else { return nil }
         let key = "\(CFHash(el))|\(version)|\(layout)|\(range.location)|\(range.length)"
@@ -268,7 +269,7 @@ enum TextMarkers {
         return f
     }
 
-    private struct Run { let start: Int; let length: Int; let frame: CGRect }
+    private struct Run { let start: Int; let length: Int; let frame: CGRect; var element: AXUIElement? = nil }
     private static var runCache: (String, [Run])?
 
     /// Monaco's visible lines vs the textarea's text, for diagnostics and for checking only what's on screen.
@@ -298,7 +299,7 @@ enum TextMarkers {
             let role = TextAccess.attr(c, kAXRoleAttribute) as? String ?? ""
             if role == "AXStaticText", let t = TextAccess.attr(c, kAXValueAttribute) as? String, !t.isEmpty,
                let f = LiveChecker.frame(c) {
-                pieces.append(Piece(text: t, frame: f))
+                pieces.append(Piece(text: t, frame: f, element: monaco ? nil : c))
                 continue
             }
             // Depth-first, keeping document order.
@@ -312,7 +313,7 @@ enum TextMarkers {
             var cursor = 0
             for p in pieces {
                 let r = ns.range(of: p.text, options: [], range: NSRange(location: cursor, length: ns.length - cursor))
-                if r.location != NSNotFound { out.append(Run(start: r.location, length: r.length, frame: p.frame)); cursor = NSMaxRange(r) }
+                if r.location != NSNotFound { out.append(Run(start: r.location, length: r.length, frame: p.frame, element: p.element)); cursor = NSMaxRange(r) }
             }
         }
         runCache = (key, out)
@@ -335,7 +336,7 @@ enum TextMarkers {
         return m.1
     }
 
-    struct Piece { let text: String; let frame: CGRect }
+    struct Piece { let text: String; let frame: CGRect; var element: AXUIElement? = nil }
 
     /// Matches Monaco's rendered text pieces to the text by content, line by line. Pieces are grouped into visual
     /// lines by their vertical position; each visual line (its pieces joined left to right) is looked up in the
@@ -428,6 +429,18 @@ enum TextMarkers {
         guard total > 0 else { return (0, width) }
         let a = w(text.substring(to: r.location)), b = w(text.substring(to: min(text.length, NSMaxRange(r))))
         return (width * a / total, width * b / total)
+    }
+
+    static let exactMethod = "text run's own rect"
+
+    /// Chromium (Slack, Chrome) answers AXBoundsForRange exactly on a paragraph's AXStaticText, but not on the field.
+    private static func exactRunBounds(_ el: AXUIElement, _ range: NSRange) -> CGRect? {
+        guard range.length > 0,
+              let run = runs(el).first(where: { $0.start <= range.location && NSMaxRange(range) <= $0.start + $0.length }),
+              let e = run.element,
+              let r = LiveChecker.plainBounds(e, NSRange(location: range.location - run.start, length: range.length)),
+              run.frame.insetBy(dx: -4, dy: -4).contains(r) else { return nil }
+        return r
     }
 
     private static func runBounds(_ el: AXUIElement, _ range: NSRange) -> CGRect? {
